@@ -313,17 +313,17 @@ window.MB = window.MB || {};
                 ${paged.map(p => {
                   const comp = db().companies.find(c => c.id === p.companyId);
                   return `
-                    <tr class="data-table__row--clickable" onclick="MB.salesperson.openDetailProspek('${p.id}', 'prospek-saya')">
+                    <tr>
                       <td>
                         <div style="display:flex;align-items:center;gap:10px;">
                           <span class="avatar avatar--sm">${window.MB.initials(p.name)}</span>
-                          <span class="table-link">${esc(p.name)}</span>
+                          <strong>${esc(p.name)}</strong>
                         </div>
                       </td>
                       <td>${esc(comp ? comp.name : '-')}</td>
                       <td><span class="badge ${window.MB.interestBadgeClass(p.interest)}">${esc(p.interest)}</span></td>
                       <td><span class="badge ${window.MB.progressBadgeClass(p.progress)}">${esc(p.progress)}</span></td>
-                      <td><span class="table-link" style="font-size:13px;">Lihat detail &rsaquo;</span></td>
+                      <td><span class="table-link" style="font-size:13px;" onclick="MB.salesperson.openDetailProspek('${p.id}', 'prospek-saya')">Lihat detail &rsaquo;</span></td>
                     </tr>
                   `;
                 }).join('')}
