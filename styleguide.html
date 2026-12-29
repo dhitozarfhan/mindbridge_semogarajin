@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Style Guide &amp; Reusable Components — MindBridge Education (UCP 3)</title>
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="components.css" />
+  <style>
+    .sg-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+    .sg-hero {
+      background: var(--color-primary-900);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 28px 32px;
+      margin-bottom: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .sg-hero h1 { margin: 0 0 6px; font-size: 24px; }
+    .sg-hero p { margin: 0; color: #cbd5e1; font-size: 14px; }
+    .sg-section { margin-bottom: 32px; }
+    .sg-section__title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--color-text-primary);
+    }
+    .sg-section__why {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--color-text-secondary);
+      background: var(--color-info-bg);
+      border-left: 3px solid var(--color-primary-700);
+      padding: 8px 12px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    .swatch {
+      background: var(--color-bg-surface);
+      border: 1px solid var(--color-border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .swatch__color { height: 56px; }
+    .swatch__meta { padding: 10px 12px; font-size: 12px; }
+    .swatch__name { font-weight: 700; color: var(--color-text-primary); }
+    .swatch__token { font-family: var(--font-mono); color: var(--color-text-muted); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="sg-wrap">
+    <header class="sg-hero">
+      <div>
+        <h1>MindBridge Education — Design System &amp; Style Guide</h1>
+        <p>Kelompok SEMOGA RAJIN · UCP 3 Hi-Fi Prototype · Target Device: Desktop 1440px (Salesperson &amp; Sales Manager)</p>
+      </div>
+      <a href="index.html" class="btn btn--primary">Buka Prototype Utama &rarr;</a>
+    </header>
+
+    <!-- 1. Rasional Desain -->
+    <section class="sg-section card">
+      <h2 class="sg-section__title">1. Rasional Penyesuaian User, Device, dan Kebutuhan Proyek</h2>
+      <ul style="margin:0; padding-left:18px; color:var(--color-text-secondary); font-size:14px; line-height:1.7;">
+        <li><strong>User (Salesperson &amp; Sales Manager):</strong> Salesperson bekerja cepat saat follow-up, input prospek, dan catat notulen meeting; Sales Manager memindai tabel performa, beban kerja, dan peringkat. Oleh karena itu dipakai kontras teks tinggi (<code>#0f172a</code> di atas putih), badge status berwarna semantik agar tahap progress langsung terbaca, serta tombol aksi utama yang konsisten.</li>
+        <li><strong>Device (Desktop 1440px):</strong> Memanfaatkan lebar layar 1440px dengan <em>fixed left sidebar</em> (248px) agar perpindahan menu antar-domain tetap 1 klik tanpa menyita ruang vertikal, serta layout dua kolom (Hub 380px + Riwayat 1fr) dan kalender mingguan 7 hari yang nyaman dipindai tanpa scroll horizontal.</li>
+        <li><strong>Kebutuhan Proyek MindBridge Education (B2B EdTech CRM):</strong> Palet warna Deep Navy (<code>#0f2544</code>) dan EdTech Blue (<code>#1d4ed8</code>) diturunkan dari hierarki biru pada Taxonomy UCP 1 untuk memberi kesan profesional, terpercaya, dan rapi, sementara banner sistem serta inline error dibuat jelas untuk menguji asumsi validasi dan pencegahan kesalahan.</li>
+      </ul>
+    </section>
+
+    <!-- 2. Color Tokens -->
+    <section class="sg-section">
+      <h2 class="sg-section__title">2. Color Tokens (<code>tokens.css</code>)</h2>
+      <p class="sg-section__why"><strong>Alasan:</strong> Memisahkan warna navigasi gelap (sidebar anchor), warna aksi utama biru, dan warna semantik (Sukses/Peringatan/Bahaya) agar pengguna langsung membedakan aksi primer, status prospek, dan pesan galat.</p>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="swatch__color" style="background:var(--color-primary-900)"></div><div class="swatch__meta"><div class="swatch__name">Primary 900 (Sidebar)</div><div class="swatch__token">--color-primary-900 · #0f2544</div></div></div>
+        <div class="swatch"><div class="swatch__color" style="background:var(--color-primary-700)"></div><div class="swatch__meta"><div class="swatch__name">Primary 700 (Action)</div><div class="swatch__token">--color-primary-700 · #1d4ed8</div></div></div>
+        <div class="swatch"><div class="swatch__color" style="background:var(--color-primary-100)"></div><div class="swatch__meta"><div class="swatch__name">Primary 100 (Highlight)</div><div class="swatch__token">--color-primary-100 · #dbeafe</div></div></div>
+        <div class="swatch"><div class="swatch__color" style="background:var(--color-bg-app); border-bottom:1px solid #e2e8f0"></div><div class="swatch__meta"><div class="swatch__name">Canvas Background</div><div class="swatch__token">--color-bg-app · #f1f5f9</div></div></div>
+        <div class="swatch"><div class="swatch__color" style="background:var(--color-success-bg); border-bottom:1px solid var(--color-success-border)"></div><div class="swatch__meta"><div class="swatch__name">Success Surface</div><div class="swatch__token">--color-success-bg · #ecfdf5</div></div></div>
+        <div class="swatch"><div class="swatch__color" style="background:var(--color-warning-bg); border-bottom:1px solid var(--color-warning-border)"></div><div class="swatch__meta"><div class="swatch__name">Warning Surface</div><div class="swatch__token">--color-warning-bg · #fffbeb</div></div></div>
+        <div class="swatch"><div class="swatch__color" style="background:var(--color-danger-bg); border-bottom:1px solid var(--color-danger-border)"></div><div class="swatch__meta"><div class="swatch__name">Danger Surface</div><div class="swatch__token">--color-danger-bg · #fef2f2</div></div></div>
+      </div>
+    </section>
+
+    <!-- 3. Typography & Buttons -->
+    <section class="sg-section card">
+      <h2 class="sg-section__title">3. Tipografi &amp; Tombol</h2>
+      <p class="sg-section__why"><strong>Alasan:</strong> Skala ukuran 12px–26px memastikan hierarki judul halaman, label form, dan angka KPI terbaca jelas di resolusi 1440px. Tombol utama solid memandu aksi inti (mis. Simpan, Tambah Prospek, Terapkan Filter), sedangkan tombol sekunder outline untuk Batal/Kembali.</p>
+      <div style="margin-bottom:16px;">
+        <div class="page-header__title">Heading Page Title (26px Bold)</div>
+        <div class="page-header__subtitle">Subtitle deskripsi singkat halaman (14px Regular)</div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn--primary" type="button">Primary Action</button>
+        <button class="btn btn--secondary" type="button">Secondary / Batal</button>
+        <button class="btn btn--primary btn--sm" type="button">Small Primary</button>
+        <button class="btn--link" type="button">Lihat Isi Lengkap (Inline Link)</button>
+      </div>
+    </section>
+
+    <!-- 4. Badges & System Banners -->
+    <section class="sg-section card">
+      <h2 class="sg-section__title">4. Status Badges &amp; System Banners</h2>
+      <p class="sg-section__why"><strong>Alasan:</strong> Label Status Interest (Hot/Warm/Cold Lead, Customer) dan Status Progress (New s.d. Closed Won/Lost) muncul di berbagai layar kedua role sehingga harus konsisten dan mudah dipindai sekilas.</p>
+      <div class="btn-group" style="margin-bottom:16px;">
+        <span class="badge badge--hot">Hot Lead</span>
+        <span class="badge badge--warm">Warm Lead</span>
+        <span class="badge badge--cold">Cold Lead</span>
+        <span class="badge badge--cust">Loyal Customer</span>
+        <span class="badge badge--prog-neutral">Open</span>
+        <span class="badge badge--prog-active">Pitching</span>
+        <span class="badge badge--prog-won">Closed Won</span>
+        <span class="badge badge--prog-lost">Closed Lost</span>
+      </div>
+      <div class="banner banner--success">Perubahan berhasil disimpan dan tercatat di Riwayat Prospek.</div>
+      <div class="banner banner--warning">Jadwal bentrok dengan meeting lain milik Pradipta pada jam tersebut. Ubah waktu atau peserta.</div>
+      <div class="banner banner--danger" style="margin-bottom:0;">Pilih minimal satu salesperson. Leader wajib ditentukan (hanya 1).</div>
+    </section>
+
+    <!-- 5. Form Controls & Table -->
+    <section class="sg-section card">
+      <h2 class="sg-section__title">5. Form Satu Kolom, Validasi Kolom, &amp; Tabel Data</h2>
+      <p class="sg-section__why"><strong>Alasan:</strong> Form satu kolom dengan label di atas mempercepat pemindaian vertikal dan menjaga posisi pesan galat tepat di bawah kolom yang bermasalah (menguji SK-A5 &amp; SK-A6). Tabel menyertakan penanda <code>&rsaquo;</code> agar pengguna tahu baris dapat dibuka (menguji LD02 SK-A5).</p>
+      <div class="split-grid">
+        <div>
+          <div class="form-group">
+            <label class="form-label">Nama Prospek (Terkunci)</label>
+            <input class="form-control form-control--locked" type="text" value="Budi Santoso (PT Nusantara Edukasi)" readonly />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Email <span class="form-label__req">*</span></label>
+            <input class="form-control form-control--error" type="text" value="budi@" />
+            <div class="form-error">! Format email salah. Gunakan format nama@domain, contoh budi@nusantaraedu.id.</div>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Nama Prospek</th><th>Status Progress</th><th></th></tr>
+            </thead>
+            <tbody>
+              <tr class="data-table__row--clickable">
+                <td><strong>Budi Santoso</strong><span class="data-table__sub">PT Nusantara Edukasi</span></td>
+                <td><span class="badge badge--prog-active">Pitching</span></td>
+                <td class="data-table__chevron">&rsaquo;</td>
+              </tr>
+              <tr class="data-table__row--clickable">
+                <td><strong>Hendra Wijaya</strong><span class="data-table__sub">Universitas Cakrawala</span></td>
+                <td><span class="badge badge--prog-won">Closed Won</span></td>
+                <td class="data-table__chevron">&rsaquo;</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Interactive Timeline Expand Demo -->
+    <section class="sg-section card">
+      <h2 class="sg-section__title">6. Komponen Riwayat Prospek (Expand Inline)</h2>
+      <p class="sg-section__why"><strong>Alasan:</strong> Menguji SK-A4 (S02) bahwa tautan <em>"Lihat Isi Lengkap"</em> membuka detail notulen di tempat tanpa memindahkan pengguna ke halaman baru.</p>
+      <div class="timeline">
+        <div class="timeline__item">
+          <div class="timeline__meta">
+            <span>12 Okt 2026 · 10:30</span>
+            <span class="badge badge--prog-active">Notulen Meeting</span>
+          </div>
+          <div class="timeline__title">Pitching · Tertarik, minta proposal</div>
+          <div class="timeline__actor">Pelaku: Pradipta (Salesperson)</div>
+          <div id="sg-inline-detail" class="timeline__detail" style="display:none;">
+            <div><strong>Tanggal:</strong> 12 Okt 2026 &nbsp;|&nbsp; <strong>Tujuan:</strong> Pitching</div>
+            <div><strong>Catatan:</strong> Minta contoh kurikulum.</div>
+            <div><strong>Hasil:</strong> Tertarik, minta proposal.</div>
+          </div>
+          <button type="button" class="btn--link" id="sg-expand-btn" onclick="
+            var d = document.getElementById('sg-inline-detail');
+            var open = d.style.display === 'block';
+            d.style.display = open ? 'none' : 'block';
+            this.textContent = open ? 'Lihat Isi Lengkap' : 'Tutup Isi Lengkap';
+          ">Lihat Isi Lengkap</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
