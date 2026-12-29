@@ -57,6 +57,14 @@ window.MB = window.MB || {};
     return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
   };
 
+  window.MB.renderAvatar = function (person, sizeClass) {
+    const cls = sizeClass ? `avatar ${sizeClass}` : 'avatar';
+    if (person && person.photoDataUrl) {
+      return `<span class="${cls}"><img src="${person.photoDataUrl}" alt="${window.MB.esc(person.name || 'Foto')}" /></span>`;
+    }
+    return `<span class="${cls}">${window.MB.initials(person ? person.name : '?')}</span>`;
+  };
+
   window.MB.interestBadgeClass = function (val) {
     if (val === 'Hot Lead') return 'badge--hot';
     if (val === 'Warm Lead') return 'badge--warm';

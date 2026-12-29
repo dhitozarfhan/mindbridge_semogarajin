@@ -316,7 +316,7 @@ window.MB = window.MB || {};
                     <tr>
                       <td>
                         <div style="display:flex;align-items:center;gap:10px;">
-                          <span class="avatar avatar--sm">${window.MB.initials(p.name)}</span>
+                          ${window.MB.renderAvatar(p, 'avatar--sm')}
                           <strong>${esc(p.name)}</strong>
                         </div>
                       </td>
@@ -407,7 +407,7 @@ window.MB = window.MB || {};
 
       <div class="card">
         <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
-          <div class="avatar avatar--lg">${window.MB.initials(p.name)}</div>
+          ${window.MB.renderAvatar(p, 'avatar--lg')}
           <div>
             <h2 style="margin:0;font-size:20px;">${esc(p.name)}</h2>
             <div style="color:var(--color-text-secondary);margin:3px 0 8px;">${esc(p.roleTitle)}, ${esc(comp ? comp.name : '-')}</div>
@@ -657,7 +657,7 @@ window.MB = window.MB || {};
                 <tr class="data-table__row--clickable" onclick="MB.salesperson.openDetailProspek('${p.id}', 'perusahaan')">
                   <td>
                     <div style="display:flex;align-items:center;gap:10px;">
-                      <span class="avatar avatar--sm">${window.MB.initials(p.name)}</span>
+                      ${window.MB.renderAvatar(p, 'avatar--sm')}
                       <span class="table-link">${esc(p.name)}</span>
                       ${newlyAddedProspectIds[p.id] ? '<span class="badge badge--new">Baru</span>' : ''}
                     </div>
@@ -709,7 +709,7 @@ window.MB = window.MB || {};
   function openTambahProspek(companyId, formValues, errors) {
     const comp = db().companies.find(c => c.id === companyId);
     if (!comp) return;
-    const v = formValues || { name: '', roleTitle: '', phone: '', email: '', gender: 'Laki-laki', hobby: '', photoName: '', photoValid: true };
+    const v = formValues || { name: '', roleTitle: '', phone: '', email: '', gender: 'Laki-laki', hobby: '', photoName: '', photoDataUrl: '', photoValid: true };
     const e = errors || {};
 
     const rightHeader = `<button class="btn btn--secondary btn--sm" type="button" onclick="MB.salesperson.openDetailPerusahaan('${comp.id}')">&larr; Kembali ke Detail Perusahaan</button>`;
@@ -746,14 +746,17 @@ window.MB = window.MB || {};
           <div class="form-group">
             <label class="form-label">Foto Prospek</label>
             <div style="display:flex; align-items:center; gap:14px;">
-              <div class="avatar avatar--lg" id="pros-photo-preview">${v.photoName ? 'IMG' : '+'}</div>
+              <div class="avatar avatar--lg" id="pros-photo-preview">${v.photoDataUrl ? `<img src="${v.photoDataUrl}" alt="Preview Foto" />` : '+'}</div>
               <div>
-                <label class="btn btn--secondary btn--sm" style="cursor:pointer;">
-                  Unggah Foto
-                  <input id="pros-photo-input" type="file" accept=".jpg,.jpeg,.png" style="display:none;" />
-                </label>
+                <div class="btn-group" style="gap:8px;">
+                  <label class="btn btn--secondary btn--sm" style="cursor:pointer;">
+                    Unggah Foto
+                    <input id="pros-photo-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" style="display:none;" />
+                  </label>
+                  <button type="button" class="btn btn--secondary btn--sm" id="pros-photo-clear" style="display:${v.photoDataUrl ? 'inline-flex' : 'none'};">Hapus Foto</button>
+                </div>
                 <div class="form-helper">JPG/PNG, maks 2 MB. <span id="pros-photo-filename">${v.photoName ? 'File: ' + esc(v.photoName) : ''}</span></div>
-                ${e.photo ? `<div class="form-error">${esc(e.photo)}</div>` : ''}
+                <div class="form-error" id="pros-photo-error" style="display:${e.photo ? 'block' : 'none'};">${esc(e.photo || '')}</div>
               </div>
             </div>
           </div>
@@ -782,15 +785,46 @@ window.MB = window.MB || {};
       </div>
     `, 'perusahaan');
 
-    let photoState = { name: v.photoName || '', valid: v.photoValid !== false };
+    let photoState = { name: v.photoName || '', dataUrl: v.photoDataUrl || '', valid: v.photoValid !== false };
+    const previewEl = document.getElementById('pros-photo-preview');
+    const filenameEl = document.getElementById('pros-photo-filename');
+    const errEl = document.getElementById('pros-photo-error');
+    const clearPhotoBtn = document.getElementById('pros-photo-clear');
+
     document.getElementById('pros-photo-input').addEventListener('change', function () {
       const f = this.files[0];
       if (!f) return;
-      const extOk = /\.(jpe?g|png)$/i.test(f.name);
+      const extOk = /\.(jpe?g|png)$/i.test(f.name) || f.type === 'image/jpeg' || f.type === 'image/png';
       const sizeOk = f.size <= 2 * 1024 * 1024;
-      photoState = { name: f.name, valid: extOk && sizeOk };
-      document.getElementById('pros-photo-filename').textContent = 'File: ' + f.name;
-      document.getElementById('pros-photo-preview').textContent = photoState.valid ? 'OK' : '!';
+      if (!extOk || !sizeOk) {
+        photoState = { name: f.name, dataUrl: '', valid: false };
+        previewEl.textContent = '!';
+        filenameEl.textContent = 'File: ' + f.name;
+        errEl.textContent = !extOk
+          ? 'Format foto tidak sesuai. Gunakan JPG atau PNG.'
+          : 'Ukuran foto melebihi 2 MB. Pilih file lebih kecil.';
+        errEl.style.display = 'block';
+        clearPhotoBtn.style.display = 'inline-flex';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        photoState = { name: f.name, dataUrl: ev.target.result, valid: true };
+        previewEl.innerHTML = `<img src="${ev.target.result}" alt="Preview Foto" />`;
+        filenameEl.textContent = 'File: ' + f.name;
+        errEl.style.display = 'none';
+        clearPhotoBtn.style.display = 'inline-flex';
+      };
+      reader.readAsDataURL(f);
+    });
+
+    clearPhotoBtn.addEventListener('click', () => {
+      photoState = { name: '', dataUrl: '', valid: true };
+      document.getElementById('pros-photo-input').value = '';
+      previewEl.textContent = '+';
+      filenameEl.textContent = '';
+      errEl.style.display = 'none';
+      clearPhotoBtn.style.display = 'none';
     });
 
     document.getElementById('form-tambah-prospek').addEventListener('submit', function (ev) {
@@ -804,6 +838,7 @@ window.MB = window.MB || {};
         gender: genderChecked ? genderChecked.value : 'Laki-laki',
         hobby: document.getElementById('pros-hobby').value.trim(),
         photoName: photoState.name,
+        photoDataUrl: photoState.dataUrl,
         photoValid: photoState.valid
       };
 
@@ -812,7 +847,7 @@ window.MB = window.MB || {};
       if (!vals.roleTitle) errs.roleTitle = 'Posisi/Jabatan wajib diisi.';
       if (!vals.phone || !/^[0-9+\-\s]{6,20}$/.test(vals.phone)) errs.phone = 'Format No. Telp tidak valid. Contoh: 0812-3456-7890.';
       if (!vals.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals.email)) errs.email = 'Format email salah. Contoh: budi@nusantaraedu.id.';
-      if (!vals.photoValid) errs.photo = 'Foto tidak sesuai format/ukuran.';
+      if (!vals.photoValid) errs.photo = 'Foto tidak sesuai format/ukuran (JPG/PNG maks 2 MB).';
 
       if (Object.keys(errs).length > 0) return openTambahProspek(comp.id, vals, errs);
 
@@ -826,6 +861,7 @@ window.MB = window.MB || {};
         gender: vals.gender,
         hobby: vals.hobby || '-',
         photoName: vals.photoName || 'default.jpg',
+        photoDataUrl: vals.photoDataUrl || '',
         interest: 'Warm Lead',
         progress: 'New',
         followUpCategory: 'Hot Lead',
@@ -951,7 +987,8 @@ window.MB = window.MB || {};
     const activeMenu = sourceMenu || 'prospek-saya';
     const v = formValues || {
       name: p.name, roleTitle: p.roleTitle, phone: p.phone, email: p.email,
-      interest: p.interest, progress: p.progress, gender: p.gender, hobby: p.hobby
+      interest: p.interest, progress: p.progress, gender: p.gender, hobby: p.hobby,
+      photoName: p.photoName || '', photoDataUrl: p.photoDataUrl || '', photoValid: true
     };
     const e = errors || {};
 
@@ -995,6 +1032,23 @@ window.MB = window.MB || {};
               ${window.MB.PROGRESS_ORDER.map(opt => `<option value="${opt}" ${v.progress === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
             </select>
           </div>
+          <div class="form-group">
+            <label class="form-label">Foto Prospek</label>
+            <div style="display:flex;align-items:center;gap:14px;">
+              <div class="avatar avatar--lg" id="edit-photo-preview">${v.photoDataUrl ? `<img src="${v.photoDataUrl}" alt="Foto Prospek" />` : window.MB.initials(p.name)}</div>
+              <div>
+                <div class="btn-group" style="gap:8px;">
+                  <label class="btn btn--secondary btn--sm" style="cursor:pointer;">
+                    Ubah Foto
+                    <input id="edit-photo-input" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" style="display:none;" />
+                  </label>
+                  <button type="button" class="btn btn--secondary btn--sm" id="edit-photo-clear" style="display:${v.photoDataUrl ? 'inline-flex' : 'none'};">Hapus Foto</button>
+                </div>
+                <div class="form-helper">JPG/PNG, maks 2 MB. <span id="edit-photo-filename">${v.photoName ? 'File saat ini: ' + esc(v.photoName) : ''}</span></div>
+                <div class="form-error" id="edit-photo-error" style="display:${e.photo ? 'block' : 'none'};">${esc(e.photo || '')}</div>
+              </div>
+            </div>
+          </div>
           <div class="form-section-title">Informasi Tambahan</div>
           <div class="form-group">
             <label class="form-label">Jenis Kelamin</label>
@@ -1020,6 +1074,46 @@ window.MB = window.MB || {};
       </div>
     `, activeMenu);
 
+    let editPhotoState = { name: v.photoName || '', dataUrl: v.photoDataUrl || '', valid: v.photoValid !== false };
+    const editPreview = document.getElementById('edit-photo-preview');
+    const editFname = document.getElementById('edit-photo-filename');
+    const editErr = document.getElementById('edit-photo-error');
+    const editClearBtn = document.getElementById('edit-photo-clear');
+
+    document.getElementById('edit-photo-input').addEventListener('change', function () {
+      const f = this.files[0];
+      if (!f) return;
+      const extOk = /\.(jpe?g|png)$/i.test(f.name) || f.type === 'image/jpeg' || f.type === 'image/png';
+      const sizeOk = f.size <= 2 * 1024 * 1024;
+      if (!extOk || !sizeOk) {
+        editPhotoState = { name: f.name, dataUrl: editPhotoState.dataUrl, valid: false };
+        editFname.textContent = 'File dipilih: ' + f.name;
+        editErr.textContent = !extOk
+          ? 'Format foto tidak sesuai. Gunakan JPG atau PNG.'
+          : 'Ukuran foto melebihi 2 MB. Pilih file lebih kecil.';
+        editErr.style.display = 'block';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        editPhotoState = { name: f.name, dataUrl: ev.target.result, valid: true };
+        editPreview.innerHTML = `<img src="${ev.target.result}" alt="Preview Foto" />`;
+        editFname.textContent = 'File baru: ' + f.name;
+        editErr.style.display = 'none';
+        editClearBtn.style.display = 'inline-flex';
+      };
+      reader.readAsDataURL(f);
+    });
+
+    editClearBtn.addEventListener('click', () => {
+      editPhotoState = { name: '', dataUrl: '', valid: true };
+      document.getElementById('edit-photo-input').value = '';
+      editPreview.textContent = window.MB.initials(p.name);
+      editFname.textContent = '';
+      editErr.style.display = 'none';
+      editClearBtn.style.display = 'none';
+    });
+
     document.getElementById('form-ubah-prospek').addEventListener('submit', function (ev) {
       ev.preventDefault();
       const genderChecked = document.querySelector('input[name="edit-gender"]:checked');
@@ -1031,13 +1125,17 @@ window.MB = window.MB || {};
         interest: document.getElementById('edit-interest').value,
         progress: document.getElementById('edit-progress').value,
         gender: genderChecked ? genderChecked.value : p.gender,
-        hobby: document.getElementById('edit-hobby').value.trim()
+        hobby: document.getElementById('edit-hobby').value.trim(),
+        photoName: editPhotoState.name,
+        photoDataUrl: editPhotoState.dataUrl,
+        photoValid: editPhotoState.valid
       };
 
       const changed = (
         vals.name !== p.name || vals.roleTitle !== p.roleTitle || vals.phone !== p.phone ||
         vals.email !== p.email || vals.interest !== p.interest || vals.progress !== p.progress ||
-        vals.gender !== p.gender || vals.hobby !== p.hobby
+        vals.gender !== p.gender || vals.hobby !== p.hobby ||
+        vals.photoDataUrl !== (p.photoDataUrl || '')
       );
 
       const errs = {};
@@ -1045,6 +1143,7 @@ window.MB = window.MB || {};
       if (!vals.roleTitle) errs.roleTitle = 'Posisi/Jabatan wajib diisi.';
       if (!vals.phone || !/^[0-9+\-\s]{6,20}$/.test(vals.phone)) errs.phone = 'Format No. Telp tidak valid.';
       if (!vals.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals.email)) errs.email = 'Format email salah.';
+      if (!vals.photoValid) errs.photo = 'Foto tidak sesuai format/ukuran (JPG/PNG maks 2 MB).';
 
       if (Object.keys(errs).length > 0) return openUbahProspek(p.id, activeMenu, vals, errs, 'Data belum disimpan. Perbaiki isian yang salah, lalu coba lagi.');
       if (!changed) return openUbahProspek(p.id, activeMenu, vals, {}, 'Tidak ada perubahan untuk disimpan. Form masih berisi data saat ini.');
@@ -1083,6 +1182,8 @@ window.MB = window.MB || {};
     p.progress = vals.progress;
     p.gender = vals.gender;
     p.hobby = vals.hobby;
+    if (vals.photoName !== undefined) p.photoName = vals.photoName;
+    if (vals.photoDataUrl !== undefined) p.photoDataUrl = vals.photoDataUrl;
     p.lastActivity = '20 Okt 2026, 10:15';
 
     syncClosedMetrics(p, oldProgress, vals.progress);

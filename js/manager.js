@@ -786,7 +786,7 @@ window.MB = window.MB || {};
         { label: p.name }
       ])}
       <div class="card" style="display:flex;align-items:center;gap:16px;">
-        <div class="avatar avatar--lg">${window.MB.initials(p.name)}</div>
+        ${window.MB.renderAvatar(p, 'avatar--lg')}
         <div>
           <h2 style="margin:0;font-size:20px;">${esc(p.name)}</h2>
           <div style="color:var(--color-text-secondary);margin:3px 0 8px;">${esc(p.roleTitle)}, ${esc(getCompanyName(p))}</div>
