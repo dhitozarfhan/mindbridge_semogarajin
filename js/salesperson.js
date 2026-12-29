@@ -526,13 +526,13 @@ window.MB = window.MB || {};
           </thead>
           <tbody>
             ${paged.map(c => `
-              <tr class="data-table__row--clickable" onclick="MB.salesperson.openDetailPerusahaan('${c.id}')">
+              <tr>
                 <td><strong>${esc(c.name)}</strong></td>
                 <td>${esc(c.industry)}</td>
                 <td class="muted-cell">${esc(c.address || '—')}</td>
                 <td class="muted-cell">${esc(c.phone || '—')}</td>
                 <td class="muted-cell">${esc(c.email || '—')}</td>
-                <td><span class="table-link" style="font-size:13px;">Lihat detail &rsaquo;</span></td>
+                <td><span class="table-link" style="font-size:13px;" onclick="MB.salesperson.openDetailPerusahaan('${c.id}')">Lihat detail &rsaquo;</span></td>
               </tr>
             `).join('')}
           </tbody>
