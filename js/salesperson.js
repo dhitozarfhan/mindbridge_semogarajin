@@ -1229,24 +1229,33 @@ window.MB = window.MB || {};
     };
     let openPicker = null; // null | 'date' | 'time' | 'participants'
     let spSearch = '';
+    let calYear = 2026;
+    let calMonth = 9; // 0 = Januari, 9 = Oktober
     const allSales = ['Pradipta', 'Aqil', 'Rina', 'Dewi'];
     const e = errors || {};
 
     function renderMiniCal() {
-      // Oktober 2026 (Mulai Kamis -> offset 3 dari Sen)
+      const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
       const dows = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+      const jumlahHari = new Date(calYear, calMonth + 1, 0).getDate();
+      const offset = (new Date(calYear, calMonth, 1).getDay() + 6) % 7; // Senin = 0
+      const mm = String(calMonth + 1).padStart(2, '0');
+
       const cells = [];
-      for (let i = 0; i < 3; i++) cells.push(`<span></span>`);
-      for (let day = 1; day <= 31; day++) {
+      for (let i = 0; i < offset; i++) cells.push(`<span></span>`);
+      for (let day = 1; day <= jumlahHari; day++) {
         const dd = String(day).padStart(2, '0');
-        const iso = `2026-10-${dd}`;
+        const iso = `${calYear}-${mm}-${dd}`;
         const sel = state.date === iso;
         cells.push(`<button type="button" class="mini-cal__day ${sel ? 'mini-cal__day--selected' : ''}" data-cal-iso="${iso}">${day}</button>`);
       }
+
       return `
         <div class="picker-panel">
           <div class="mini-cal__head">
-            <span>Oktober 2026</span>
+            <button type="button" data-cal-nav="-1" aria-label="Bulan sebelumnya">&#8249;</button>
+            <span>${namaBulan[calMonth]} ${calYear}</span>
+            <button type="button" data-cal-nav="1" aria-label="Bulan berikutnya">&#8250;</button>
           </div>
           <div class="mini-cal__grid">
             ${dows.map(d => `<div class="mini-cal__dow">${d}</div>`).join('')}
@@ -1377,6 +1386,17 @@ window.MB = window.MB || {};
           state.date = btn.getAttribute('data-cal-iso');
           openPicker = null;
           draw();
+        });
+      });
+
+      // Navigasi bulan sebelumnya / berikutnya
+      document.querySelectorAll('[data-cal-nav]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          syncInputs();
+          calMonth += Number(btn.getAttribute('data-cal-nav'));
+          if (calMonth < 0) { calMonth = 11; calYear--; }
+          if (calMonth > 11) { calMonth = 0; calYear++; }
+          draw(); // openPicker tetap 'date', sehingga kalender tetap terbuka
         });
       });
 
