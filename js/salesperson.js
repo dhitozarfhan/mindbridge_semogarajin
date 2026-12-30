@@ -12,7 +12,6 @@ window.MB = window.MB || {};
   const setMain = window.MB.setMainContent;
 
   let expandedHistoryIds = {};
-  let agendaWeekIndex = 0;
   let selectedMeetingId = 'm1';
 
   // Filter & Pagination states
@@ -21,32 +20,55 @@ window.MB = window.MB || {};
   let prospectState = { search: '', interest: '', progress: '', sort: 'asc', page: 1, pageSize: 20 };
   let newlyAddedProspectIds = {};
 
-  const WEEKS = [
-    {
-      label: '19–25 Okt 2026',
-      days: [
-        { iso: '2026-10-19', label: 'Sen', dateLabel: '19 Okt' },
-        { iso: '2026-10-20', label: 'Sel', dateLabel: '20 Okt' },
-        { iso: '2026-10-21', label: 'Rab', dateLabel: '21 Okt' },
-        { iso: '2026-10-22', label: 'Kam', dateLabel: '22 Okt' },
-        { iso: '2026-10-23', label: 'Jum', dateLabel: '23 Okt' },
-        { iso: '2026-10-24', label: 'Sab', dateLabel: '24 Okt' },
-        { iso: '2026-10-25', label: 'Min', dateLabel: '25 Okt' }
-      ]
-    },
-    {
-      label: '26 Okt–1 Nov 2026',
-      days: [
-        { iso: '2026-10-26', label: 'Sen', dateLabel: '26 Okt' },
-        { iso: '2026-10-27', label: 'Sel', dateLabel: '27 Okt' },
-        { iso: '2026-10-28', label: 'Rab', dateLabel: '28 Okt' },
-        { iso: '2026-10-29', label: 'Kam', dateLabel: '29 Okt' },
-        { iso: '2026-10-30', label: 'Jum', dateLabel: '30 Okt' },
-        { iso: '2026-10-31', label: 'Sab', dateLabel: '31 Okt' },
-        { iso: '2026-11-01', label: 'Min', dateLabel: '1 Nov' }
-      ]
+  // Helper minggu: Senin–Minggu dari tanggal ISO (YYYY-MM-DD)
+  const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const DAYS_ID = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+  function isoToDate(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function dateToIso(dt) {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  // Senin dari minggu yang memuat tanggal iso
+  function mondayOf(iso) {
+    const dt = isoToDate(iso);
+    const offset = (dt.getDay() + 6) % 7; // Senin = 0
+    dt.setDate(dt.getDate() - offset);
+    return dt;
+  }
+
+  function buildWeek(mondayDate) {
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const dt = new Date(mondayDate);
+      dt.setDate(mondayDate.getDate() + i);
+      days.push({
+        iso: dateToIso(dt),
+        label: DAYS_ID[i],
+        dateLabel: `${dt.getDate()} ${MONTHS_ID[dt.getMonth()]}`
+      });
     }
-  ];
+    const sunday = new Date(mondayDate);
+    sunday.setDate(mondayDate.getDate() + 6);
+    const y1 = mondayDate.getFullYear();
+    const y2 = sunday.getFullYear();
+    const first = days[0].dateLabel;
+    const last = days[6].dateLabel;
+    const label = y1 === y2
+      ? `${first}–${last} ${y1}`
+      : `${first} ${y1}–${last} ${y2}`;
+    return { label, days };
+  }
+
+  // Minggu yang sedang ditampilkan di Agenda (Senin)
+  let agendaWeekAnchor = null;
 
   const TIME_SLOTS = [];
   for (let h = 8; h <= 20; h++) {
@@ -1555,11 +1577,13 @@ window.MB = window.MB || {};
     draw();
   }
 
-   // --------------------------------------------------------------------------
+  // --------------------------------------------------------------------------
   // S05 · Agenda (Frame 13–15)
   // --------------------------------------------------------------------------
   function renderAgenda() {
-    const week = WEEKS[agendaWeekIndex];
+    if (!agendaWeekAnchor) agendaWeekAnchor = mondayOf(window.MB.REF_DATE);
+    const week = buildWeek(agendaWeekAnchor);
+
     const hours = [];
     for (let h = 8; h <= 20; h++) hours.push(`${String(h).padStart(2, '0')}:00`);
     const weekDaysSet = new Set(week.days.map(d => d.iso));
@@ -1620,17 +1644,25 @@ window.MB = window.MB || {};
     setMain(`
       ${renderHeader('Agenda', null, 'Agenda meeting milik Pradipta')}
       <div class="calendar-nav">
-        <button class="btn btn--secondary btn--sm" type="button" id="btn-prev-week" ${agendaWeekIndex === 0 ? 'disabled' : ''}>&lsaquo;</button>
+        <button class="btn btn--secondary btn--sm" type="button" id="btn-prev-week">&lsaquo;</button>
         <div style="background:#fff;border:1px solid var(--color-border);border-radius:var(--radius-md);padding:6px 14px;font-weight:700;font-size:14px;">
           ${esc(week.label)}
         </div>
-        <button class="btn btn--secondary btn--sm" type="button" id="btn-next-week" ${agendaWeekIndex === WEEKS.length - 1 ? 'disabled' : ''}>&rsaquo;</button>
+        <button class="btn btn--secondary btn--sm" type="button" id="btn-next-week">&rsaquo;</button>
       </div>
       ${body}
     `, 'agenda');
 
-    document.getElementById('btn-prev-week').addEventListener('click', () => { if (agendaWeekIndex > 0) { agendaWeekIndex--; renderAgenda(); } });
-    document.getElementById('btn-next-week').addEventListener('click', () => { if (agendaWeekIndex < WEEKS.length - 1) { agendaWeekIndex++; renderAgenda(); } });
+    document.getElementById('btn-prev-week').addEventListener('click', () => {
+      const a = agendaWeekAnchor;
+      agendaWeekAnchor = new Date(a.getFullYear(), a.getMonth(), a.getDate() - 7);
+      renderAgenda();
+    });
+    document.getElementById('btn-next-week').addEventListener('click', () => {
+      const a = agendaWeekAnchor;
+      agendaWeekAnchor = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7);
+      renderAgenda();
+    });
     window.MB.salesperson._selectMeeting = function (mId) { selectedMeetingId = mId; renderAgenda(); };
   }
 
