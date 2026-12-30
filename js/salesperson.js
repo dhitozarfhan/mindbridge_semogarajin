@@ -12,7 +12,7 @@ window.MB = window.MB || {};
   const setMain = window.MB.setMainContent;
 
   let expandedHistoryIds = {};
-  let selectedMeetingId = 'm1';
+  let selectedMeetingId = null; // tidak ada meeting yang dipilih otomatis
 
   // Filter & Pagination states
   let followUpQuery = '';
@@ -1332,7 +1332,8 @@ window.MB = window.MB || {};
         const dd = String(day).padStart(2, '0');
         const iso = `${calYear}-${mm}-${dd}`;
         const sel = state.date === iso;
-        cells.push(`<button type="button" class="mini-cal__day ${sel ? 'mini-cal__day--selected' : ''}" data-cal-iso="${iso}">${day}</button>`);
+        const past = iso < window.MB.REF_DATE; // tanggal sebelum tanggal acuan tidak bisa dijadwalkan
+        cells.push(`<button type="button" class="mini-cal__day ${sel ? 'mini-cal__day--selected' : ''}" data-cal-iso="${iso}" ${past ? 'disabled' : ''} style="${past ? 'opacity:0.35;cursor:not-allowed;' : ''}">${day}</button>`);
       }
 
       return `
@@ -1346,7 +1347,7 @@ window.MB = window.MB || {};
             ${dows.map(d => `<div class="mini-cal__dow">${d}</div>`).join('')}
             ${cells.join('')}
           </div>
-          <div class="form-helper" style="margin-top:8px;">Pilih tanggal meeting.</div>
+          <div class="form-helper" style="margin-top:8px;">Pilih tanggal meeting. Tanggal sebelum 20 Okt 2026 tidak bisa dipilih.</div>
         </div>
       `;
     }
@@ -1533,12 +1534,16 @@ window.MB = window.MB || {};
         const conflictOther = db().otherMeetings.find(om =>
           om.date === state.date && om.time === state.time && state.participants.includes(om.salesperson)
         );
-        const conflictOwner = conflictSelf
-          ? conflictSelf.participants.find(sp => state.participants.includes(sp))
-          : (conflictOther ? conflictOther.salesperson : null);
 
-        if (conflictOwner) {
-          return openJadwalkanMeeting(p.id, activeMenu, state, {}, `Jadwal bentrok dengan meeting lain milik ${conflictOwner} pada jam tersebut. Ubah waktu atau peserta.`, isFollowUp);
+        if (conflictSelf || conflictOther) {
+          let conflictMsg;
+          if (conflictSelf) {
+            const sharedSp = conflictSelf.participants.find(sp => state.participants.includes(sp));
+            conflictMsg = `Jadwal bentrok: ${sharedSp} sudah punya meeting dengan ${conflictSelf.prospectName} pada jam ${state.time}. Ubah jam atau peserta.`;
+          } else {
+            conflictMsg = `Jadwal bentrok: ${conflictOther.salesperson} sudah punya meeting lain pada jam ${state.time}. Ubah jam atau peserta.`;
+          }
+          return openJadwalkanMeeting(p.id, activeMenu, state, {}, conflictMsg, isFollowUp);
         }
 
         const newMeeting = {
@@ -1599,8 +1604,24 @@ window.MB = window.MB || {};
         </div>
       `;
     } else {
-      let activeM = weekMeetings.find(m => m.id === selectedMeetingId) || weekMeetings[0];
-      selectedMeetingId = activeM.id;
+      // Tidak ada meeting yang dipilih otomatis; detail muncul setelah tester mengklik meeting
+      const activeM = weekMeetings.find(m => m.id === selectedMeetingId) || null;
+
+      const detailHtml = activeM
+        ? `
+          <h3 class="card__title">Detail Meeting</h3>
+          <div style="margin-bottom:10px;"><span class="form-helper" style="display:block;margin:0;">Waktu</span><strong>${window.MB.formatDateIndo(activeM.date)}, ${esc(activeM.time)}</strong></div>
+          <div style="margin-bottom:10px;"><span class="form-helper" style="display:block;margin:0;">Nama Prospek</span><strong>${esc(activeM.prospectName)}</strong></div>
+          <div style="margin-bottom:10px;"><span class="form-helper" style="display:block;margin:0;">Tempat</span><strong>${esc(activeM.place)}</strong></div>
+          <div style="margin-bottom:10px;"><span class="form-helper" style="display:block;margin:0;">Tujuan Meeting</span><strong>${esc(activeM.purpose)}</strong></div>
+          <div style="margin-bottom:18px;"><span class="form-helper" style="display:block;margin:0;">Salesperson Peserta</span><strong>${esc(activeM.participants.join(', '))}</strong></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="btn btn--primary" type="button" onclick="MB.salesperson.openCatatHasil('${activeM.prospectId}', '${activeM.id}', 'agenda')">Catat Hasil Pertemuan</button>
+            <button class="btn btn--secondary" type="button" onclick="MB.salesperson.openDetailProspek('${activeM.prospectId}', 'agenda')">Lihat Detail dan Riwayat Prospek</button>
+          </div>
+        `
+        : `<h3 class="card__title">Detail Meeting</h3>
+           <p class="form-helper">Klik salah satu meeting di kalender untuk melihat detailnya.</p>`;
 
       body = `
         <div style="display:grid;grid-template-columns:1fr 310px;gap:20px;align-items:start;">
@@ -1614,7 +1635,7 @@ window.MB = window.MB || {};
                 return `
                   <div class="calendar-grid__cell">
                     ${cellMeetings.map(m => `
-                      <button type="button" class="calendar-event ${m.id === activeM.id ? 'calendar-event--active' : ''}"
+                      <button type="button" class="calendar-event ${activeM && m.id === activeM.id ? 'calendar-event--active' : ''}"
                         onclick="MB.salesperson._selectMeeting('${m.id}')">
                         <strong>${esc(m.time)}</strong><br>${esc(m.prospectName)}
                       </button>
@@ -1626,16 +1647,7 @@ window.MB = window.MB || {};
           </div>
 
           <div class="card" style="margin-bottom:0;">
-            <h3 class="card__title">Detail Meeting</h3>
-            <div style="margin-bottom:10px;"><span class="form-helper" style="display:block;margin:0;">Waktu</span><strong>${window.MB.formatDateIndo(activeM.date)}, ${esc(activeM.time)}</strong></div>
-            <div style="margin-bottom:10px;"><span class="form-helper" style="display:block;margin:0;">Nama Prospek</span><strong>${esc(activeM.prospectName)}</strong></div>
-            <div style="margin-bottom:10px;"><span class="form-helper" style="display:block;margin:0;">Tempat</span><strong>${esc(activeM.place)}</strong></div>
-            <div style="margin-bottom:10px;"><span class="form-helper" style="display:block;margin:0;">Tujuan Meeting</span><strong>${esc(activeM.purpose)}</strong></div>
-            <div style="margin-bottom:18px;"><span class="form-helper" style="display:block;margin:0;">Salesperson Peserta</span><strong>${esc(activeM.participants.join(', '))}</strong></div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              <button class="btn btn--primary" type="button" onclick="MB.salesperson.openCatatHasil('${activeM.prospectId}', '${activeM.id}', 'agenda')">Catat Hasil Pertemuan</button>
-              <button class="btn btn--secondary" type="button" onclick="MB.salesperson.openDetailProspek('${activeM.prospectId}', 'agenda')">Lihat Detail dan Riwayat Prospek</button>
-            </div>
+            ${detailHtml}
           </div>
         </div>
       `;
@@ -1680,7 +1692,7 @@ window.MB = window.MB || {};
     const v = formValues || {
       result: '',
       notes: '',
-      date: meeting ? meeting.date : '',
+      date: meeting ? meeting.date : window.MB.REF_DATE, // default: tanggal acuan 20 Okt 2026
       purpose: meeting ? meeting.purpose : '',
       interest: p.interest,
       progress: p.progress,
@@ -1714,7 +1726,8 @@ window.MB = window.MB || {};
           </div>
           <div class="form-group">
             <label class="form-label" for="res-date">Tanggal Meeting ${fromMeeting ? '' : '<span class="form-label__req">*</span>'}</label>
-            <input id="res-date" type="date" class="form-control ${fromMeeting ? 'form-control--locked' : (e.date ? 'form-control--error' : '')}" value="${esc(v.date)}" ${fromMeeting ? 'readonly' : ''} />
+            <input id="res-date" type="date" max="${window.MB.REF_DATE}" class="form-control ${fromMeeting ? 'form-control--locked' : (e.date ? 'form-control--error' : '')}" value="${esc(v.date)}" ${fromMeeting ? 'readonly' : ''} />
+            <div class="form-helper">Tanggal tidak boleh setelah 20 Okt 2026.</div>
             ${e.date ? `<div class="form-error">! ${esc(e.date)}</div>` : ''}
           </div>
           <div class="form-group">
@@ -1788,6 +1801,7 @@ window.MB = window.MB || {};
       const errs = {};
       if (!vals.result) errs.result = 'Hasil pertemuan wajib diisi.';
       if (!fromMeeting && !vals.date) errs.date = 'Tanggal meeting wajib diisi.';
+      else if (!fromMeeting && vals.date > window.MB.REF_DATE) errs.date = 'Tanggal meeting tidak boleh setelah 20 Okt 2026.';
       if (!fromMeeting && !vals.purpose) errs.purpose = 'Tujuan meeting wajib dipilih.';
       if (Object.keys(errs).length > 0) return openCatatHasil(p.id, meetingId, activeMenu, vals, errs);
 
