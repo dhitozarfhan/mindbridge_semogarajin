@@ -1555,12 +1555,13 @@ window.MB = window.MB || {};
     draw();
   }
 
-  // --------------------------------------------------------------------------
+   // --------------------------------------------------------------------------
   // S05 · Agenda (Frame 13–15)
   // --------------------------------------------------------------------------
   function renderAgenda() {
     const week = WEEKS[agendaWeekIndex];
-    const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'];
+    const hours = [];
+    for (let h = 8; h <= 20; h++) hours.push(`${String(h).padStart(2, '0')}:00`);
     const weekDaysSet = new Set(week.days.map(d => d.iso));
     const weekMeetings = db().meetings.filter(m => weekDaysSet.has(m.date));
 
@@ -1568,8 +1569,8 @@ window.MB = window.MB || {};
     if (weekMeetings.length === 0) {
       body = `
         <div class="empty-box">
-          <div class="empty-box__title">Belum ada meeting terjadwal.</div>
-          <p style="margin:0 0 16px;">Jadwalkan meeting dari Detail Prospek.</p>
+          <div class="empty-box__title">Belum ada meeting terjadwal pada minggu ini.</div>
+          <p style="margin:0 0 16px;">Gunakan tombol ‹ dan › untuk melihat minggu lain, atau jadwalkan meeting dari Detail Prospek.</p>
           <button class="btn btn--secondary" type="button" onclick="MB.salesperson.openMenu('prospek-saya')">Buka Prospek Saya</button>
         </div>
       `;
@@ -1585,7 +1586,7 @@ window.MB = window.MB || {};
             ${hours.map(hr => `
               <div class="calendar-grid__time">${hr}</div>
               ${week.days.map(d => {
-                const cellMeetings = weekMeetings.filter(m => m.date === d.iso && m.time === hr);
+                const cellMeetings = weekMeetings.filter(m => m.date === d.iso && m.time.slice(0, 2) === hr.slice(0, 2));
                 return `
                   <div class="calendar-grid__cell">
                     ${cellMeetings.map(m => `
