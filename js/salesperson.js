@@ -448,7 +448,7 @@ window.MB = window.MB || {};
           <div class="card">
             <h3 class="card__title">Relasi Antar Prospek</h3>
             ${relationsHtml}
-            <button class="btn btn--secondary btn--sm" type="button" onclick="MB.salesperson.openTambahRelasi('${p.id}', '${activeMenu}')">+ Tambah Relasi</button>
+            <button class="btn btn--primary btn--sm" type="button" onclick="MB.salesperson.openTambahRelasi('${p.id}', '${activeMenu}')">+ Tambah Relasi</button>
           </div>
         </div>
 
@@ -463,9 +463,53 @@ window.MB = window.MB || {};
     `, activeMenu);
   }
 
+  // Nama hanya boleh huruf, spasi, titik, koma, apostrof, dan tanda hubung
+  const NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{M} .,'’-]+$/u;
+  const NAME_ERROR = 'Nama hanya boleh berisi huruf, spasi, dan tanda . , \' -';
+
+  function blockNameSymbols(id) {
+    const input = document.getElementById(id);
+    input.addEventListener('input', function () {
+      const clean = (text) => text.replace(/[^\p{L}\p{M} .,'’-]/gu, '');
+      const value = clean(this.value);
+      if (value === this.value) return;
+      const caret = clean(this.value.slice(0, this.selectionStart)).length;
+      this.value = value;
+      this.setSelectionRange(caret, caret);
+    });
+  }
+
+  // Tahap yang dilewati. Closed Lost wajar dari tahap mana pun.
+  function skippedStages(from, to) {
+    const stages = ['New', 'Open', 'Contacting', 'Connected', 'Pitching', 'Proposal', 'Closed Won'];
+    if (from === 'Closed Lost') return to === 'Closed Won' ? ['Proposal'] : [];
+    const a = stages.indexOf(from);
+    const b = stages.indexOf(to);
+    return a === -1 || b === -1 ? [] : stages.slice(a + 1, b);
+  }
+
+  function confirmStatusJump(from, to, onConfirm) {
+    window.MB.showModal(
+      'Konfirmasi Status Progress',
+      `<div style="font-size:16px;font-weight:700;color:var(--color-text-primary);margin-bottom:8px;">${esc(from)} &rarr; ${esc(to)}</div>
+       <p style="margin:0;">Perubahan ini melewati tahap ${esc(skippedStages(from, to).join(', '))}. Status belum disimpan. Apakah Anda ingin melanjutkan?</p>`,
+      `
+        <button type="button" class="btn btn--secondary" id="modal-back-form">Kembali ke Form</button>
+        <button type="button" class="btn btn--primary" id="modal-confirm-jump">Lanjutkan Simpan</button>
+      `
+    );
+    document.getElementById('modal-back-form').addEventListener('click', () => window.MB.closeModal());
+    document.getElementById('modal-confirm-jump').addEventListener('click', () => {
+      window.MB.closeModal();
+      onConfirm();
+    });
+  }
+
   function toggleHistory(prospectId, historyId, sourceMenu) {
     expandedHistoryIds[historyId] = !expandedHistoryIds[historyId];
+    const scrollY = window.scrollY; // render ulang menggulir ke atas, jadi posisi disimpan
     openDetailProspek(prospectId, sourceMenu);
+    window.scrollTo({ top: scrollY, behavior: 'instant' });
   }
 
   // --------------------------------------------------------------------------
@@ -589,10 +633,15 @@ window.MB = window.MB || {};
           </div>
           <div class="form-group">
             <label class="form-label" for="comp-industry">Bidang/Jenis Perusahaan</label>
-            <select id="comp-industry" class="form-select">
+            <select id="comp-industry" class="form-select" style="display:${v.industry === 'Lainnya' ? 'none' : 'block'};">
               <option value="">Pilih bidang/jenis perusahaan</option>
               ${industryOpts.map(o => `<option value="${o}" ${v.industry === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}
             </select>
+            <div id="comp-industry-custom-wrap" style="display:${v.industry === 'Lainnya' ? 'block' : 'none'};">
+              <input id="comp-industry-custom" class="form-control ${e.customIndustry ? 'form-control--error' : ''}" type="text" value="${esc(v.customIndustry || '')}" placeholder="Ketik bidang/jenis perusahaan" aria-label="Bidang/Jenis Perusahaan" />
+              ${e.customIndustry ? `<div class="form-error">${esc(e.customIndustry)}</div>` : ''}
+              <button type="button" class="btn--link" id="comp-industry-back">Pilih dari daftar</button>
+            </div>
           </div>
           <div class="btn-group" style="margin-top:20px;">
             <button class="btn btn--primary" type="submit">Simpan</button>
@@ -603,6 +652,23 @@ window.MB = window.MB || {};
       </div>
     `, 'perusahaan');
 
+    const industrySel = document.getElementById('comp-industry');
+    const industryWrap = document.getElementById('comp-industry-custom-wrap');
+    const industryInput = document.getElementById('comp-industry-custom');
+    industrySel.addEventListener('change', function () {
+      if (this.value !== 'Lainnya') return;
+      industrySel.style.display = 'none';
+      industryWrap.style.display = 'block';
+      industryInput.focus();
+    });
+    document.getElementById('comp-industry-back').addEventListener('click', () => {
+      industrySel.value = '';
+      industryInput.value = '';
+      industrySel.style.display = 'block';
+      industryWrap.style.display = 'none';
+      industrySel.focus();
+    });
+
     document.getElementById('form-tambah-perusahaan').addEventListener('submit', function (ev) {
       ev.preventDefault();
       const vals = {
@@ -611,13 +677,17 @@ window.MB = window.MB || {};
         phone: document.getElementById('comp-phone').value.trim(),
         email: document.getElementById('comp-email').value.trim(),
         leaderName: document.getElementById('comp-leader').value.trim(),
-        industry: document.getElementById('comp-industry').value || 'Lainnya'
+        industry: document.getElementById('comp-industry').value || 'Lainnya',
+        customIndustry: document.getElementById('comp-industry-custom').value.trim()
       };
       const errs = {};
       if (!vals.name) errs.name = 'Nama perusahaan wajib diisi.';
       if (!vals.address) errs.address = 'Alamat wajib diisi.';
       if (!vals.phone || !/^[0-9+\-\s]{6,20}$/.test(vals.phone)) errs.phone = 'Format No. Telp tidak valid. Contoh: 0274-123456.';
       if (!vals.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals.email)) errs.email = 'Format email salah. Contoh: info@nusantaraedu.id.';
+
+      const isOtherIndustry = industrySel.value === 'Lainnya';
+      if (isOtherIndustry && !vals.customIndustry) errs.customIndustry = 'Bidang/jenis perusahaan wajib diisi.';
 
       const dup = db().companies.find(c =>
         vals.name && vals.email &&
@@ -632,7 +702,9 @@ window.MB = window.MB || {};
         return openTambahPerusahaan(vals, errs, msg);
       }
 
-      const newComp = { id: 'comp-' + Date.now(), ...vals };
+      const { customIndustry, ...data } = vals;
+      if (isOtherIndustry) data.industry = customIndustry;
+      const newComp = { id: 'comp-' + Date.now(), ...data };
       db().companies.push(newComp);
       openDetailPerusahaan(newComp.id, 'Perusahaan berhasil disimpan.');
     });
@@ -827,6 +899,7 @@ window.MB = window.MB || {};
       clearPhotoBtn.style.display = 'none';
     });
 
+    blockNameSymbols('pros-name');
     document.getElementById('form-tambah-prospek').addEventListener('submit', function (ev) {
       ev.preventDefault();
       const genderChecked = document.querySelector('input[name="pros-gender"]:checked');
@@ -844,6 +917,7 @@ window.MB = window.MB || {};
 
       const errs = {};
       if (!vals.name) errs.name = 'Nama prospek wajib diisi.';
+      else if (!NAME_PATTERN.test(vals.name)) errs.name = NAME_ERROR;
       if (!vals.roleTitle) errs.roleTitle = 'Posisi/Jabatan wajib diisi.';
       if (!vals.phone || !/^[0-9+\-\s]{6,20}$/.test(vals.phone)) errs.phone = 'Format No. Telp tidak valid. Contoh: 0812-3456-7890.';
       if (!vals.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals.email)) errs.email = 'Format email salah. Contoh: budi@nusantaraedu.id.';
@@ -1114,6 +1188,7 @@ window.MB = window.MB || {};
       editClearBtn.style.display = 'none';
     });
 
+    blockNameSymbols('edit-name');
     document.getElementById('form-ubah-prospek').addEventListener('submit', function (ev) {
       ev.preventDefault();
       const genderChecked = document.querySelector('input[name="edit-gender"]:checked');
@@ -1140,6 +1215,7 @@ window.MB = window.MB || {};
 
       const errs = {};
       if (!vals.name) errs.name = 'Nama wajib diisi.';
+      else if (!NAME_PATTERN.test(vals.name)) errs.name = NAME_ERROR;
       if (!vals.roleTitle) errs.roleTitle = 'Posisi/Jabatan wajib diisi.';
       if (!vals.phone || !/^[0-9+\-\s]{6,20}$/.test(vals.phone)) errs.phone = 'Format No. Telp tidak valid.';
       if (!vals.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(vals.email)) errs.email = 'Format email salah.';
@@ -1149,21 +1225,8 @@ window.MB = window.MB || {};
       if (!changed) return openUbahProspek(p.id, activeMenu, vals, {}, 'Tidak ada perubahan untuk disimpan. Form masih berisi data saat ini.');
 
       // Revisi Frame 23: Modal dialog konfirmasi loncatan status (bukan layar terpisah!)
-      if (window.MB.isStatusJump(p.progress, vals.progress)) {
-        window.MB.showModal(
-          'Konfirmasi Status Progress',
-          `<div style="font-size:16px;font-weight:700;color:var(--color-text-primary);margin-bottom:8px;">${esc(p.progress)} &rarr; ${esc(vals.progress)}</div>
-           <p style="margin:0;">Perubahan ini melewati tahapan sebelumnya. Status belum disimpan. Apakah Anda ingin melanjutkan?</p>`,
-          `
-            <button type="button" class="btn btn--secondary" id="modal-back-form">Kembali ke Form</button>
-            <button type="button" class="btn btn--primary" id="modal-confirm-jump">Lanjutkan Simpan</button>
-          `
-        );
-        document.getElementById('modal-back-form').addEventListener('click', () => window.MB.closeModal());
-        document.getElementById('modal-confirm-jump').addEventListener('click', () => {
-          window.MB.closeModal();
-          commitUpdateProspek(p, vals, activeMenu);
-        });
+      if (skippedStages(p.progress, vals.progress).length > 0) {
+        confirmStatusJump(p.progress, vals.progress, () => commitUpdateProspek(p, vals, activeMenu));
         return;
       }
 
@@ -1229,24 +1292,33 @@ window.MB = window.MB || {};
     };
     let openPicker = null; // null | 'date' | 'time' | 'participants'
     let spSearch = '';
+    let calYear = 2026;
+    let calMonth = 9; // 0 = Januari, 9 = Oktober
     const allSales = ['Pradipta', 'Aqil', 'Rina', 'Dewi'];
     const e = errors || {};
 
     function renderMiniCal() {
-      // Oktober 2026 (Mulai Kamis -> offset 3 dari Sen)
+      const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
       const dows = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+      const jumlahHari = new Date(calYear, calMonth + 1, 0).getDate();
+      const offset = (new Date(calYear, calMonth, 1).getDay() + 6) % 7; // Senin = 0
+      const mm = String(calMonth + 1).padStart(2, '0');
+
       const cells = [];
-      for (let i = 0; i < 3; i++) cells.push(`<span></span>`);
-      for (let day = 1; day <= 31; day++) {
+      for (let i = 0; i < offset; i++) cells.push(`<span></span>`);
+      for (let day = 1; day <= jumlahHari; day++) {
         const dd = String(day).padStart(2, '0');
-        const iso = `2026-10-${dd}`;
+        const iso = `${calYear}-${mm}-${dd}`;
         const sel = state.date === iso;
         cells.push(`<button type="button" class="mini-cal__day ${sel ? 'mini-cal__day--selected' : ''}" data-cal-iso="${iso}">${day}</button>`);
       }
+
       return `
         <div class="picker-panel">
           <div class="mini-cal__head">
-            <span>Oktober 2026</span>
+            <button type="button" data-cal-nav="-1" aria-label="Bulan sebelumnya">&#8249;</button>
+            <span>${namaBulan[calMonth]} ${calYear}</span>
+            <button type="button" data-cal-nav="1" aria-label="Bulan berikutnya">&#8250;</button>
           </div>
           <div class="mini-cal__grid">
             ${dows.map(d => `<div class="mini-cal__dow">${d}</div>`).join('')}
@@ -1377,6 +1449,17 @@ window.MB = window.MB || {};
           state.date = btn.getAttribute('data-cal-iso');
           openPicker = null;
           draw();
+        });
+      });
+
+      // Navigasi bulan sebelumnya / berikutnya
+      document.querySelectorAll('[data-cal-nav]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          syncInputs();
+          calMonth += Number(btn.getAttribute('data-cal-nav'));
+          if (calMonth < 0) { calMonth = 11; calYear--; }
+          if (calMonth > 11) { calMonth = 0; calYear++; }
+          draw(); // openPicker tetap 'date', sehingga kalender tetap terbuka
         });
       });
 
@@ -1675,20 +1758,8 @@ window.MB = window.MB || {};
       if (!fromMeeting && !vals.purpose) errs.purpose = 'Tujuan meeting wajib dipilih.';
       if (Object.keys(errs).length > 0) return openCatatHasil(p.id, meetingId, activeMenu, vals, errs);
 
-      if (window.MB.isStatusJump(p.progress, vals.progress)) {
-        window.MB.showModal(
-          'Konfirmasi Status Progress',
-          `Status Progress tidak sesuai urutan: dari <strong>${esc(p.progress)}</strong> langsung ke <strong>${esc(vals.progress)}</strong>. Lanjutkan?`,
-          `
-            <button type="button" class="btn btn--primary" id="modal-btn-ya">Ya</button>
-            <button type="button" class="btn btn--secondary" id="modal-btn-tidak">Tidak</button>
-          `
-        );
-        document.getElementById('modal-btn-ya').addEventListener('click', () => {
-          window.MB.closeModal();
-          commitCatatHasil(p, vals, activeMenu);
-        });
-        document.getElementById('modal-btn-tidak').addEventListener('click', () => window.MB.closeModal());
+      if (skippedStages(p.progress, vals.progress).length > 0) {
+        confirmStatusJump(p.progress, vals.progress, () => commitCatatHasil(p, vals, activeMenu));
         return;
       }
 
